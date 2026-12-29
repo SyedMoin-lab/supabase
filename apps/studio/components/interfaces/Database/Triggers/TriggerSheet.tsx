@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { PGTrigger } from '@supabase/pg-meta'
 import { TerminalIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SubmitHandler, useForm, useWatch } from 'react-hook-form'
@@ -34,6 +33,7 @@ import {
   TRIGGER_ORIENTATIONS,
   TRIGGER_TYPES,
 } from './Triggers.constants'
+import type { PostgresTrigger } from './TriggersList/TriggerList.utils'
 import { DiscardChangesConfirmationDialog } from '@/components/ui-patterns/Dialogs/DiscardChangesConfirmationDialog'
 import { ButtonTooltip } from '@/components/ui/ButtonTooltip'
 import FormBoxEmpty from '@/components/ui/FormBoxEmpty'
@@ -79,7 +79,7 @@ const defaultValues: z.infer<typeof FormSchema> = {
 }
 
 interface TriggerSheetProps {
-  selectedTrigger?: PGTrigger
+  selectedTrigger?: PostgresTrigger
   isDuplicatingTrigger?: boolean
   open: boolean
   onClose: () => void
@@ -172,11 +172,20 @@ export const TriggerSheet = ({
         payload: { name: payload.name, enabled_mode: payload.enabled_mode },
       })
     } else {
+      const isSameFunction =
+        payload.function_schema === selectedTrigger?.function_schema &&
+        payload.function_name === selectedTrigger?.function_name
+
       createDatabaseTrigger({
         grant: writeGrant.grant,
         projectRef: project?.ref,
         connectionString: project?.connectionString,
-        payload,
+        payload: {
+          ...payload,
+          // The form has no fields for these, so a duplicate takes them from the original trigger
+          condition: selectedTrigger?.condition ?? undefined,
+          function_args: isSameFunction ? selectedTrigger?.function_args : undefined,
+        },
       })
     }
   }
