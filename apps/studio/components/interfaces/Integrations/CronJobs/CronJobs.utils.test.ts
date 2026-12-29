@@ -264,6 +264,29 @@ describe('parseCronJobCommand', () => {
       httpHeaders: [{ name: 'Authorization', value: 'Bearer demo' }],
       httpBody: '{"payload":"ok"}',
     },
+    {
+      case: 'a GET request whose first argument is not the URL',
+      command: `select net.http_get( headers:='{"Authorization":"Bearer demo"}'::jsonb, url:='https://example.com/api/endpoint' );`,
+      method: 'GET',
+      httpHeaders: [{ name: 'Authorization', value: 'Bearer demo' }],
+    },
+    {
+      case: 'a GET request in uppercase',
+      command: `SELECT NET.HTTP_GET( url:='https://example.com/api/endpoint' );`,
+      method: 'GET',
+    },
+    {
+      case: 'spaces around some of the argument assignments',
+      command: `select net.http_post( url:='https://example.com/api/endpoint', headers := '{"Authorization":"Bearer demo"}'::jsonb, body := '{"payload":"ok"}'::jsonb, timeout_milliseconds := 1000 );`,
+      httpHeaders: [{ name: 'Authorization', value: 'Bearer demo' }],
+      httpBody: '{"payload":"ok"}',
+      timeoutMs: 1000,
+    },
+    {
+      case: 'spaces around every argument assignment',
+      command: `select net.http_post( url := 'https://example.com/api/endpoint', headers := jsonb_build_object('Accept', 'application/json') );`,
+      httpHeaders: [{ name: 'Accept', value: 'application/json' }],
+    },
   ])(
     'returns an HTTP request config for $case',
     ({

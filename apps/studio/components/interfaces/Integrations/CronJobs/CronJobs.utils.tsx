@@ -81,7 +81,7 @@ const splitSqlArgs = (sql: string, start: number) => {
 }
 
 const parseJsonBuildObjectArgs = (command: string) => {
-  const match = command.match(/headers:=jsonb_build_object\s*\(/i)
+  const match = command.match(/headers\s*:=\s*jsonb_build_object\s*\(/i)
   if (!match || match.index === undefined) return []
 
   const result = splitSqlArgs(command, match.index + match[0].length)
@@ -190,20 +190,20 @@ export const parseCronJobCommand = (
     command.toLocaleLowerCase().match(/^select\s+net\./) &&
     isFormRepresentableHttpCommand(command)
   ) {
-    const methodMatch = command.match(/select\s+net\.([^']+)\(\s*url:=/i)
-    const method = methodMatch?.[1] || ''
+    const methodMatch = command.match(/^select\s+net\.(http_get|http_post)/i)
+    const method = methodMatch?.[1].toLowerCase()
 
-    const urlMatch = command.match(/url:=(E)?'((?:''|[^'])*)'/i)
+    const urlMatch = command.match(/url\s*:=\s*(E)?'((?:''|[^'])*)'/i)
     const url = unescapeSqlLiteral(urlMatch?.[2], Boolean(urlMatch?.[1]))
 
-    const bodyMatch = command.match(/body:=(E)?'((?:''|[^'])*)'/i)
+    const bodyMatch = command.match(/body\s*:=\s*(E)?'((?:''|[^'])*)'/i)
     const body = unescapeSqlLiteral(bodyMatch?.[2], Boolean(bodyMatch?.[1]))
 
-    const timeoutMatch = command.match(/timeout_milliseconds:=(\d+)/i)
+    const timeoutMatch = command.match(/timeout_milliseconds\s*:=\s*(\d+)/i)
     const timeoutMs = timeoutMatch ? Number(timeoutMatch[1]) : PG_NET_DEFAULT_TIMEOUT_MS
 
     let headersObjs: { name: string; value: string }[] = []
-    if (/headers:=jsonb_build_object\s*\(/i.test(command)) {
+    if (/headers\s*:=\s*jsonb_build_object\s*\(/i.test(command)) {
       const args = parseJsonBuildObjectArgs(command)
 
       for (let i = 0; i < args.length; i += 2) {
@@ -213,7 +213,7 @@ export const parseCronJobCommand = (
         }
       }
     } else {
-      const headersStringMatch = command.match(/headers:=(E)?'((?:''|[^'])*)'/i)
+      const headersStringMatch = command.match(/headers\s*:=\s*(E)?'((?:''|[^'])*)'/i)
       const headersString =
         unescapeSqlLiteral(headersStringMatch?.[2], Boolean(headersStringMatch?.[1])) || '{}'
       try {
